@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F2ECDC">
+<meta name="description" content="積み重ね — a daily Japanese fluency app: SRS flashcards, journal feedback, reading lookup, and kanji recognition.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="積み重ね">
+<title>積み重ね — Tsumikasane</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2ECDC;
+  --paper-line:#D8CFB4;
+  --ink:#221F1B;
+  --ink-soft:#5C564C;
+  --aizome:#223A5E;
+  --aizome-soft:#3F567A;
+  --hanko:#B3392C;
+  --hanko-soft:#C9584C;
+  --moss:#5C6B4F;
+  --gold:#B08B3E;
+  --card:#FBF8F0;
+  --radius:2px;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Zen Kaku Gothic New',sans-serif;}
+.mincho{font-family:'Shippori Mincho',serif;}
+#app{max-width:920px;margin:0 auto;padding:0 0 60px;}
+
+/* ---------- Header ---------- */
+header.hero{
+  position:relative;
+  padding:38px 24px 28px;
+  overflow:hidden;
+  border-bottom:1px solid var(--paper-line);
+  background:
+    repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(34,58,94,0.055) 27px, rgba(34,58,94,0.055) 28px),
+    repeating-linear-gradient(90deg, transparent, transparent 27px, rgba(34,58,94,0.055) 27px, rgba(34,58,94,0.055) 28px);
+}
+.hero-inner{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px;}
+.hero-title{font-family:'Shippori Mincho',serif;font-weight:800;font-size:34px;letter-spacing:.04em;color:var(--ink);margin:0;}
+.hero-title small{display:block;font-family:'Zen Kaku Gothic New',sans-serif;font-weight:500;font-size:12px;letter-spacing:.22em;color:var(--ink-soft);margin-top:6px;text-transform:uppercase;}
+.streak-seal{
+  display:flex;align-items:center;gap:10px;
+  font-family:'Zen Kaku Gothic New',sans-serif;
+}
+.seal-badge{
+  width:52px;height:52px;border-radius:50%;
+  border:2.5px solid var(--hanko);color:var(--hanko);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Shippori Mincho',serif;font-weight:800;font-size:20px;
+  transform:rotate(-6deg);
+  box-shadow:0 0 0 1px rgba(179,57,44,0.08) inset;
+}
+.streak-num{font-size:22px;font-weight:700;color:var(--ink);line-height:1;}
+.streak-label{font-size:11px;color:var(--ink-soft);letter-spacing:.08em;}
+
+/* ---------- Tabs ---------- */
+nav.tabs{
+  display:flex;gap:2px;padding:0 24px;margin-top:0;
+  border-bottom:1px solid var(--paper-line);
+  overflow-x:auto;
+}
+nav.tabs button{
+  position:relative;top:1px;
+  font-family:'Zen Kaku Gothic New',sans-serif;font-weight:700;font-size:14px;
+  padding:14px 18px 12px;border:none;background:transparent;color:var(--ink-soft);
+  cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;
+  transition:color .15s ease, border-color .15s ease;
+  letter-spacing:.02em;
+}
+nav.tabs button .jp{font-family:'Shippori Mincho',serif;font-size:15px;margin-right:6px;}
+nav.tabs button:hover{color:var(--ink);}
+nav.tabs button.active{color:var(--aizome);border-bottom-color:var(--hanko);}
+nav.tabs button .badge{
+  display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;
+  background:var(--hanko);color:#fff;font-size:10px;line-height:18px;text-align:center;font-weight:700;
+}
+
+main{padding:28px 24px 0;}
+.panel{display:none;}
+.panel.active{display:block;animation:fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+h2.section-title{
+  font-family:'Shippori Mincho',serif;font-size:20px;font-weight:600;margin:0 0 4px;
+  display:flex;align-items:baseline;gap:8px;
+}
+h2.section-title .en{font-size:11px;font-weight:500;color:var(--ink-soft);letter-spacing:.14em;text-transform:uppercase;font-family:'Zen Kaku Gothic New',sans-serif;}
+p.section-sub{color:var(--ink-soft);font-size:13px;margin:0 0 22px;}
+
+/* ---------- Cards / generic ---------- */
+.card{
+  background:var(--card);border:1px solid var(--paper-line);border-radius:var(--radius);
+  padding:20px;
+}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:640px){.grid-2{grid-template-columns:1fr;}}
+
+.btn{
+  font-family:'Zen Kaku Gothic New',sans-serif;font-weight:700;font-size:13px;
+  padding:10px 18px;border-radius:var(--radius);border:1.5px solid var(--aizome);
+  background:var(--aizome);color:#fff;cursor:pointer;letter-spacing:.02em;
+  transition:transform .1s ease, box-shadow .15s ease;
+}
+.btn:hover{box-shadow:0 2px 10px rgba(34,58,94,.25);}
+.btn:active{transform:translateY(1px);}
+.btn.outline{background:transparent;color:var(--aizome);}
+.btn.hanko-btn{border-color:var(--hanko);background:var(--hanko);}
+.btn.hanko-btn:hover{box-shadow:0 2px 10px rgba(179,57,44,.28);}
+.btn:disabled{opacity:.45;cursor:default;}
+.btn.small{padding:7px 12px;font-size:12px;}
+
+textarea, input[type=text]{
+  width:100%;font-family:'Zen Kaku Gothic New',sans-serif;font-size:14px;
+  border:1px solid var(--paper-line);background:#fff;border-radius:var(--radius);
+  padding:11px 12px;color:var(--ink);resize:vertical;
+}
+textarea:focus, input:focus{outline:none;border-color:var(--aizome-soft);box-shadow:0 0 0 3px rgba(34,58,94,.08);}
+label.field-label{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;}
+
+/* ---------- Dashboard ---------- */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px;}
+@media(max-width:640px){.stat-row{grid-template-columns:1fr;}}
+.stat-box{background:var(--card);border:1px solid var(--paper-line);padding:18px;border-radius:var(--radius);text-align:center;}
+.stat-box .num{font-family:'Shippori Mincho',serif;font-size:30px;font-weight:700;color:var(--aizome);}
+.stat-box .lbl{font-size:11px;color:var(--ink-soft);letter-spacing:.08em;margin-top:2px;}
+
+.empty-state{
+  border:1px dashed var(--paper-line);padding:28px;text-align:center;color:var(--ink-soft);
+  font-size:13px;border-radius:var(--radius);
+}
+
+/* ---------- Flashcards / SRS ---------- */
+.add-card-row{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap;}
+.add-card-row input{flex:1;min-width:160px;}
+
+.genko-card{
+  position:relative;width:100%;max-width:340px;margin:0 auto;aspect-ratio:1/1;
+  background:var(--card);
+  border:1px solid var(--paper-line);
+  background-image:
+    linear-gradient(var(--paper-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+  background-size:33.3% 33.3%;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:var(--radius);
+  cursor:pointer;
+  user-select:none;
+}
+.genko-front{font-family:'Shippori Mincho',serif;font-size:56px;font-weight:600;color:var(--ink);text-align:center;padding:10px;line-height:1.15;}
+.genko-back{display:none;font-family:'Zen Kaku Gothic New',sans-serif;font-size:15px;color:var(--ink);text-align:left;padding:20px;width:100%;overflow-y:auto;height:100%;}
+.genko-back .reading{font-family:'Shippori Mincho',serif;color:var(--aizome);font-size:17px;margin-bottom:6px;}
+.genko-back .meaning{margin-bottom:10px;}
+.genko-back .subhead{font-size:10px;font-weight:700;color:var(--ink-soft);letter-spacing:.1em;text-transform:uppercase;margin:12px 0 5px;border-top:1px dashed var(--paper-line);padding-top:8px;}
+.genko-back .example{font-size:12.5px;color:var(--ink-soft);margin-bottom:6px;line-height:1.55;}
+.genko-back .example .jp{color:var(--ink);}
+.genko-back .similar-row{font-size:12.5px;margin-bottom:4px;line-height:1.5;}
+.genko-back .similar-row .sw{font-family:'Shippori Mincho',serif;color:var(--hanko-soft);}
+.genko-back .similar-row .sm{color:var(--ink-soft);}
+.genko-card.flipped .genko-front{display:none;}
+.genko-card.flipped .genko-back{display:block;}
+.corner-tag{position:absolute;top:8px;left:10px;font-size:10px;color:var(--ink-soft);letter-spacing:.1em;}
+
+.review-controls{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap;}
+.grade-btn{flex:1;min-width:78px;max-width:120px;padding:10px 8px;border-radius:var(--radius);border:1.5px solid var(--paper-line);background:#fff;cursor:pointer;font-size:12px;font-weight:700;text-align:center;font-family:'Zen Kaku Gothic New',sans-serif;}
+.grade-btn small{display:block;font-weight:500;color:var(--ink-soft);font-size:10px;margin-top:2px;}
+.grade-btn[data-g="0"]{border-color:var(--hanko);color:var(--hanko);}
+.grade-btn[data-g="1"]{border-color:var(--gold);color:var(--gold);}
+.grade-btn[data-g="2"]{border-color:var(--moss);color:var(--moss);}
+.grade-btn:hover{filter:brightness(0.97);}
+
+.stamp{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.6) rotate(-8deg);
+  width:130px;height:130px;border-radius:8px;border:5px solid var(--hanko);color:var(--hanko);
+  display:flex;align-items:center;justify-content:center;font-family:'Shippori Mincho',serif;
+  font-size:44px;font-weight:800;opacity:0;pointer-events:none;z-index:50;
+  transition:transform .35s cubic-bezier(.2,1.4,.4,1), opacity .35s ease;
+}
+.stamp.show{opacity:.92;transform:translate(-50%,-50%) scale(1) rotate(-8deg);}
+
+.deck-list{margin-top:26px;}
+.deck-row{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--paper-line);font-size:13px;}
+.deck-row .w{font-family:'Shippori Mincho',serif;font-size:16px;}
+.deck-row .due{color:var(--hanko-soft);font-size:11px;}
+.deck-row .ok{color:var(--moss);font-size:11px;}
+
+/* ---------- Journal ---------- */
+.journal-entry{border-bottom:1px solid var(--paper-line);padding:18px 0;}
+.journal-entry .meta{font-size:11px;color:var(--ink-soft);letter-spacing:.06em;margin-bottom:8px;}
+.journal-entry .text{font-size:15px;line-height:1.9;white-space:pre-wrap;font-family:'Zen Kaku Gothic New',sans-serif;}
+.feedback-box{margin-top:12px;background:#F7F1E4;border-left:3px solid var(--hanko);padding:12px 14px;font-size:13.5px;line-height:1.75;border-radius:0 var(--radius) var(--radius) 0;white-space:pre-wrap;}
+.feedback-box .fb-title{font-weight:700;color:var(--hanko);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;}
+.loading-line{color:var(--ink-soft);font-size:13px;font-style:italic;}
+
+/* ---------- Reading ---------- */
+.reading-text{font-size:17px;line-height:2.15;font-family:'Zen Kaku Gothic New',sans-serif;white-space:pre-wrap;}
+.reading-text span.word{cursor:pointer;border-bottom:1px dashed var(--aizome-soft);}
+.reading-text span.word:hover{background:rgba(34,58,94,.08);}
+.lookup-panel{
+  position:sticky;bottom:0;margin-top:20px;background:var(--card);border:1px solid var(--paper-line);
+  border-radius:var(--radius);padding:16px 18px;
+}
+.lookup-panel .lw{font-family:'Shippori Mincho',serif;font-size:22px;color:var(--aizome);}
+.lookup-panel .reading{color:var(--ink-soft);font-size:13px;margin:2px 0 8px;}
+
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-thumb{background:var(--paper-line);border-radius:4px;}
+
+/* ---------- Unknown kanji ---------- */
+.unk-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.unk-tabs button{padding:8px 14px;border-radius:var(--radius);border:1.5px solid var(--paper-line);background:#fff;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink-soft);}
+.unk-tabs button.active{border-color:var(--aizome);color:var(--aizome);background:rgba(34,58,94,.06);}
+.unk-mode{display:none;}
+.unk-mode.active{display:block;}
+#drawPad{
+  touch-action:none;width:100%;max-width:280px;aspect-ratio:1/1;margin:0 auto;display:block;
+  background:var(--card);
+  background-image:linear-gradient(var(--paper-line) 1px, transparent 1px),linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+  background-size:100% 100%, 100% 100%;
+  border:1px solid var(--paper-line);border-radius:var(--radius);cursor:crosshair;
+}
+.draw-controls{display:flex;gap:10px;justify-content:center;margin-top:14px;}
+.upload-drop{
+  border:1.5px dashed var(--paper-line);border-radius:var(--radius);padding:34px 20px;text-align:center;
+  color:var(--ink-soft);font-size:13px;cursor:pointer;
+}
+.upload-drop:hover{border-color:var(--aizome-soft);}
+.upload-preview{max-width:100%;max-height:280px;display:block;margin:14px auto 0;border:1px solid var(--paper-line);border-radius:var(--radius);}
+.unk-result{margin-top:22px;}
+.unk-result .kchar{font-family:'Shippori Mincho',serif;font-size:40px;}
+.unk-result .kreading{color:var(--aizome);font-size:14px;margin:4px 0 8px;}
+.unk-item{border-bottom:1px solid var(--paper-line);padding:12px 0;}
+.unk-item:last-child{border-bottom:none;}
+
+/* ---------- Settings modal ---------- */
+.settings-overlay{
+  display:none;position:fixed;inset:0;background:rgba(34,31,27,.45);z-index:100;
+  align-items:center;justify-content:center;padding:20px;
+}
+.settings-overlay.show{display:flex;}
+.settings-modal{background:var(--card);border:1px solid var(--paper-line);border-radius:var(--radius);padding:24px;max-width:380px;width:100%;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="hero">
+    <div class="hero-inner">
+      <h1 class="hero-title">積み重ね<small>Tsumikasane — daily accumulation toward fluency</small></h1>
+      <div class="streak-seal">
+        <div>
+          <div class="streak-num" id="streakNum">0</div>
+          <div class="streak-label">DAY STREAK</div>
+        </div>
+        <div class="seal-badge" id="sealBadge">記</div>
+        <button id="settingsBtn" class="btn outline small" title="APIキー設定 API key settings" style="margin-left:4px;">⚙</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="settingsOverlay" class="settings-overlay">
+    <div class="settings-modal">
+      <h2 class="section-title" style="font-size:17px;">設定 <span class="en">Settings</span></h2>
+      <p style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin-top:0;">
+        This app calls the Anthropic API directly from your browser using your own key. It's stored only in this browser's local storage — never sent anywhere else.
+        Get a key at <span style="color:var(--aizome);">console.anthropic.com</span>.
+      </p>
+      <label class="field-label">Anthropic API Key</label>
+      <input type="text" id="apiKeyInput" placeholder="sk-ant-...">
+      <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn outline small" id="closeSettingsBtn">閉じる Close</button>
+        <button class="btn hanko-btn small" id="saveSettingsBtn">保存 Save</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="dash"><span class="jp">全体</span>Dashboard</button>
+    <button class="tab-btn" data-tab="cards"><span class="jp">単語</span>Flashcards<span class="badge" id="dueBadge" style="display:none;">0</span></button>
+    <button class="tab-btn" data-tab="journal"><span class="jp">日記</span>Journal</button>
+    <button class="tab-btn" data-tab="reading"><span class="jp">読解</span>Reading</button>
+  </nav>
+
+  <main>
+
+    <!-- DASHBOARD -->
+    <section class="panel active" id="panel-dash">
+      <h2 class="section-title">今日の積み重ね <span class="en">Today's overview</span></h2>
+      <p class="section-sub">A quick look at where things stand.</p>
+      <div class="stat-row">
+        <div class="stat-box"><div class="num" id="statDue">0</div><div class="lbl">CARDS DUE</div></div>
+        <div class="stat-box"><div class="num" id="statCards">0</div><div class="lbl">TOTAL CARDS</div></div>
+        <div class="stat-box"><div class="num" id="statEntries">0</div><div class="lbl">JOURNAL ENTRIES</div></div>
+      </div>
+      <div class="card" id="dashTip">
+        <h2 class="section-title" style="font-size:16px;">今日のヒント <span class="en">Tip</span></h2>
+        <p style="margin:0;font-size:13.5px;color:var(--ink-soft);line-height:1.7;">Add a few words from something you read or heard today, write a short journal entry, or drop in a paragraph to read closely. Little and often beats marathon sessions.</p>
+      </div>
+    </section>
+
+    <!-- FLASHCARDS -->
+    <section class="panel" id="panel-cards">
+      <h2 class="section-title">単語帳 <span class="en">Vocab &amp; Kanji, spaced repetition</span></h2>
+      <p class="section-sub">Add a word or kanji — reading, meaning and an example sentence are filled in for you.</p>
+
+      <div class="add-card-row">
+        <input type="text" id="newWordInput" placeholder="単語 or 漢字 (e.g. 曖昧, 面倒くさい, 承知しました)">
+        <button class="btn hanko-btn" id="addWordBtn">追加 Add</button>
+      </div>
+
+      <div id="reviewArea"></div>
+
+      <div class="deck-list" id="deckList"></div>
+    </section>
+
+    <!-- JOURNAL -->
+    <section class="panel" id="panel-journal">
+      <h2 class="section-title">日記 <span class="en">Write freely, get corrected</span></h2>
+      <p class="section-sub">Write a short entry in Japanese about your day — even a few sentences. You'll get natural corrections and notes on nuance.</p>
+
+      <label class="field-label">新しいエントリー</label>
+      <textarea id="journalInput" rows="5" placeholder="今日は・・・"></textarea>
+      <div style="margin-top:10px;display:flex;gap:10px;">
+        <button class="btn hanko-btn" id="submitJournalBtn">添削してもらう Get feedback</button>
+      </div>
+
+      <div id="journalList" style="margin-top:30px;"></div>
+    </section>
+
+    <!-- READING -->
+    <section class="panel" id="panel-reading">
+      <h2 class="section-title">読解 <span class="en">Paste, draw, or snap a photo</span></h2>
+      <p class="section-sub">Paste text and tap any word — or if you saw a kanji somewhere and don't know it at all, draw it or upload a photo instead.</p>
+
+      <div class="unk-tabs">
+        <button class="unk-mode-btn active" data-mode="paste">📋 貼り付け Paste text</button>
+        <button class="unk-mode-btn" data-mode="draw">✎ 手書き Draw</button>
+        <button class="unk-mode-btn" data-mode="photo">📷 写真 Photo</button>
+      </div>
+
+      <div class="unk-mode active" id="unk-paste">
+        <textarea id="readingInput" rows="4" placeholder="ここに日本語のテキストを貼り付けてください..."></textarea>
+        <div style="margin-top:10px;">
+          <button class="btn hanko-btn" id="renderReadingBtn">表示する Show text</button>
+        </div>
+
+        <div class="card" style="margin-top:20px;display:none;" id="readingCard">
+          <div class="reading-text" id="readingOutput"></div>
+        </div>
+
+        <div class="lookup-panel" id="lookupPanel" style="display:none;">
+          <div class="lw" id="lookupWord"></div>
+          <div class="reading" id="lookupReading"></div>
+          <div id="lookupBody" style="font-size:13.5px;line-height:1.7;"></div>
+        </div>
+      </div>
+
+      <div class="unk-mode" id="unk-draw">
+        <canvas id="drawPad" width="280" height="280"></canvas>
+        <div class="draw-controls">
+          <button class="btn outline small" id="clearDrawBtn">消す Clear</button>
+          <button class="btn hanko-btn small" id="recognizeDrawBtn">認識する Recognize</button>
+        </div>
+      </div>
+
+      <div class="unk-mode" id="unk-photo">
+        <div class="upload-drop" id="uploadDrop">写真を選択、またはここにドラッグ&drop<br><span style="font-size:11px;">Tap to choose a photo of a sign, page, or menu</span></div>
+        <input type="file" id="photoInput" accept="image/*" style="display:none;">
+        <img id="uploadPreview" class="upload-preview" style="display:none;">
+        <div class="draw-controls">
+          <button class="btn hanko-btn small" id="recognizePhotoBtn" disabled>認識する Recognize</button>
+        </div>
+      </div>
+
+      <div class="unk-result" id="unkResult"></div>
+    </section>
+
+  </main>
+</div>
+
+<div class="stamp" id="stampEl">済</div>
+
+<script>
+/* ---------------- Storage helpers (localStorage — this device only) ---------------- */
+async function sget(key, fallback){
+  try{ const v = localStorage.getItem('tsumikasane:'+key); return v!==null ? JSON.parse(v) : fallback; }
+  catch(e){ return fallback; }
+}
+async function sset(key, val){
+  try{ localStorage.setItem('tsumikasane:'+key, JSON.stringify(val)); }catch(e){ console.error('storage set failed', e); }
+}
+
+/* ---------------- API key (stored locally on this device only) ---------------- */
+function getApiKey(){ return localStorage.getItem('tsumikasane:apiKey') || ''; }
+function setApiKey(k){ localStorage.setItem('tsumikasane:apiKey', k); }
+function requireApiKey(){
+  const k = getApiKey();
+  if(!k){ openSettings(); throw new Error('no-api-key'); }
+  return k;
+}
+
+/* ---------------- AI call helper ---------------- */
+async function askClaude(prompt){
+  const key = requireApiKey();
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "x-api-key": key,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-access":"true"
+    },
+    body: JSON.stringify({
+      model:"claude-haiku-4-5-20251001",
+      max_tokens:1000,
+      messages:[{role:"user", content: prompt}]
+    })
+  });
+  const data = await res.json();
+  if(data.error) throw new Error(data.error.message||'API error');
+  const text = (data.content||[]).map(b=>b.text||"").join("\n");
+  return text;
+}
+async function askClaudeVision(prompt, base64, mediaType){
+  const key = requireApiKey();
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "x-api-key": key,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-access":"true"
+    },
+    body: JSON.stringify({
+      model:"claude-haiku-4-5-20251001",
+      max_tokens:1200,
+      messages:[{role:"user", content:[
+        {type:"image", source:{type:"base64", media_type: mediaType, data: base64}},
+        {type:"text", text: prompt}
+      ]}]
+    })
+  });
+  const data = await res.json();
+  if(data.error) throw new Error(data.error.message||'API error');
+  const text = (data.content||[]).map(b=>b.text||"").join("\n");
+  return text;
+}
+function stripJsonFence(t){
+  return t.replace(/```json/g,'').replace(/```/g,'').trim();
+}
+
+/* ---------------- State ---------------- */
+let cards = [];
+let journalEntries = [];
+let stats = { streak:0, lastActiveDate:null, totalReviews:0 };
+let currentReviewIdx = -1;
+let reviewQueue = [];
+
+const todayStr = () => new Date().toISOString().slice(0,10);
+
+async function loadAll(){
+  cards = await sget('srs:cards', []);
+  journalEntries = await sget('journal:entries', []);
+  stats = await sget('stats', { streak:0, lastActiveDate:null, totalReviews:0 });
+  touchStreak();
+  renderDashboard();
+  renderDeck();
+  buildReviewQueue();
+  renderJournalList();
+}
+
+function touchStreak(){
+  const t = todayStr();
+  if(stats.lastActiveDate === t) return;
+  const y = new Date(Date.now()-86400000).toISOString().slice(0,10);
+  if(stats.lastActiveDate === y){ stats.streak += 1; }
+  else if(stats.lastActiveDate){ stats.streak = 1; }
+  else { stats.streak = 1; }
+  stats.lastActiveDate = t;
+  sset('stats', stats);
+}
+
+/* ---------------- Dashboard ---------------- */
+function renderDashboard(){
+  document.getElementById('streakNum').textContent = stats.streak;
+  const due = cards.filter(c => c.due <= Date.now()).length;
+  document.getElementById('statDue').textContent = due;
+  document.getElementById('statCards').textContent = cards.length;
+  document.getElementById('statEntries').textContent = journalEntries.length;
+  const badge = document.getElementById('dueBadge');
+  if(due>0){ badge.style.display='inline-block'; badge.textContent = due; } else { badge.style.display='none'; }
+}
+
+/* ---------------- Tabs ---------------- */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ---------------- Flashcards / SRS (simplified SM-2) ---------------- */
+function buildReviewQueue(){
+  reviewQueue = cards.filter(c => c.due <= Date.now());
+  currentReviewIdx = reviewQueue.length ? 0 : -1;
+  renderReviewArea();
+}
+
+function renderReviewArea(){
+  const area = document.getElementById('reviewArea');
+  if(currentReviewIdx === -1 || !reviewQueue.length){
+    area.innerHTML = cards.length
+      ? `<div class="empty-state">今の所これで全部です — nothing due right now. Add more words above, or come back later.</div>`
+      : `<div class="empty-state">まだ単語がありません — add your first word above to start a deck.</div>`;
+    return;
+  }
+  const c = reviewQueue[currentReviewIdx];
+  area.innerHTML = `
+    <div class="genko-card" id="genkoCard">
+      <span class="corner-tag">${currentReviewIdx+1} / ${reviewQueue.length}</span>
+      <div class="genko-front">${escapeHtml(c.front)}</div>
+      <div class="genko-back">
+        <div class="reading">${escapeHtml(c.reading||'')}</div>
+        <div class="meaning">${escapeHtml(c.meaning||'')}</div>
+        ${(c.examples&&c.examples.length) ? `<div class="subhead">例文 Examples</div>` + c.examples.map(ex=>`<div class="example"><span class="jp">${escapeHtml(ex.jp||'')}</span><br>${escapeHtml(ex.en||'')}</div>`).join('') : ''}
+        ${(c.similar&&c.similar.length) ? `<div class="subhead">似た言葉 Similar words</div>` + c.similar.map(s=>`<div class="similar-row"><span class="sw">${escapeHtml(s.word||'')}</span> — <span class="sm">${escapeHtml(s.meaning||'')}</span></div>`).join('') : ''}
+      </div>
+    </div>
+    <div class="review-controls" id="reviewControls" style="display:none;">
+      <div class="grade-btn" data-g="0">また今度<small>Didn't know</small></div>
+      <div class="grade-btn" data-g="1">迷った<small>Hesitated</small></div>
+      <div class="grade-btn" data-g="2">簡単<small>Knew it</small></div>
+    </div>
+    <p style="text-align:center;color:var(--ink-soft);font-size:12px;margin-top:12px;" id="flipHint">カードをタップして裏返す — tap the card to flip</p>
+  `;
+  const gc = document.getElementById('genkoCard');
+  gc.addEventListener('click', ()=>{
+    gc.classList.toggle('flipped');
+    document.getElementById('reviewControls').style.display = gc.classList.contains('flipped') ? 'flex' : 'none';
+    document.getElementById('flipHint').style.display = gc.classList.contains('flipped') ? 'none' : 'block';
+  });
+  document.querySelectorAll('.grade-btn').forEach(gb=>{
+    gb.addEventListener('click', (e)=>{ e.stopPropagation(); gradeCard(parseInt(gb.dataset.g)); });
+  });
+}
+
+function gradeCard(grade){
+  const c = reviewQueue[currentReviewIdx];
+  const idx = cards.findIndex(x=>x.id===c.id);
+  if(idx>-1){
+    let card = cards[idx];
+    card.reps = (card.reps||0)+1;
+    if(grade===0){ card.interval = 1; card.ease = Math.max(1.3,(card.ease||2.5)-0.2); }
+    else if(grade===1){ card.interval = Math.max(1, Math.round((card.interval||1)*1.3)); card.ease = card.ease||2.5; }
+    else { card.interval = Math.round(((card.interval||1))*(card.ease||2.5)) || 4; card.ease = (card.ease||2.5)+0.1; }
+    card.due = Date.now() + card.interval*86400000;
+    cards[idx] = card;
+    sset('srs:cards', cards);
+  }
+  stats.totalReviews = (stats.totalReviews||0)+1;
+  sset('stats', stats);
+  showStamp();
+  currentReviewIdx++;
+  if(currentReviewIdx >= reviewQueue.length){ currentReviewIdx = -1; }
+  renderReviewArea();
+  renderDashboard();
+  renderDeck();
+}
+
+function showStamp(){
+  const s = document.getElementById('stampEl');
+  s.classList.add('show');
+  setTimeout(()=>s.classList.remove('show'), 550);
+}
+
+function renderDeck(){
+  const list = document.getElementById('deckList');
+  if(!cards.length){ list.innerHTML=''; return; }
+  const sorted = [...cards].sort((a,b)=>a.due-b.due);
+  list.innerHTML = `<h2 class="section-title" style="font-size:15px;margin-top:8px;">全カード <span class="en">${cards.length} total</span></h2>` +
+    sorted.map(c=>{
+      const isDue = c.due <= Date.now();
+      return `<div class="deck-row">
+        <span class="w">${escapeHtml(c.front)}</span>
+        <span class="${isDue?'due':'ok'}">${isDue?'復習待ち · due now':'次回 · '+new Date(c.due).toLocaleDateString()}</span>
+      </div>`;
+    }).join('');
+}
+
+document.getElementById('addWordBtn').addEventListener('click', addWord);
+document.getElementById('newWordInput').addEventListener('keydown', e=>{ if(e.key==='Enter') addWord(); });
+
+async function addWord(){
+  const input = document.getElementById('newWordInput');
+  const word = input.value.trim();
+  if(!word) return;
+  const btn = document.getElementById('addWordBtn');
+  btn.disabled = true; btn.textContent = '生成中…';
+  try{
+    const prompt = `You are helping an advanced Japanese learner living in Japan build a flashcard for the word or phrase: "${word}".
+Respond with ONLY a JSON object, no markdown fences, no preamble, in this exact shape:
+{
+  "reading":"<hiragana reading>",
+  "meaning":"<concise English meaning, with nuance/register notes if relevant e.g. casual/formal/slang>",
+  "examples":[
+    {"jp":"<natural Japanese example sentence 1, different register/situation>","en":"<English translation>"},
+    {"jp":"<natural Japanese example sentence 2, different register/situation>","en":"<English translation>"},
+    {"jp":"<natural Japanese example sentence 3, different register/situation>","en":"<English translation>"}
+  ],
+  "similar":[
+    {"word":"<a related or similar word/synonym 1>","meaning":"<short meaning + how it differs in nuance/usage from ${word}>"},
+    {"word":"<a related or similar word/synonym 2>","meaning":"<short meaning + how it differs in nuance/usage from ${word}>"}
+  ]
+}
+Prefer examples that show different registers or real-life situations (casual conversation, formal/work, texting) rather than three similar sentences. For "similar", pick words a learner might confuse with this one or would want to know as alternatives, and be explicit about the nuance difference.`;
+    const raw = await askClaude(prompt);
+    const parsed = JSON.parse(stripJsonFence(raw));
+    const card = {
+      id: 'c'+Date.now()+Math.random().toString(36).slice(2,7),
+      front: word,
+      reading: parsed.reading||'',
+      meaning: parsed.meaning||'',
+      examples: parsed.examples||[],
+      similar: parsed.similar||[],
+      due: Date.now(),
+      interval: 1,
+      ease: 2.5,
+      reps: 0
+    };
+    cards.push(card);
+    await sset('srs:cards', cards);
+    input.value = '';
+    buildReviewQueue();
+    renderDeck();
+    renderDashboard();
+  }catch(e){
+    if(e.message !== 'no-api-key') alert('Could not generate that card — try again.');
+  }finally{
+    btn.disabled = false; btn.textContent = '追加 Add';
+  }
+}
+
+/* ---------------- Journal ---------------- */
+document.getElementById('submitJournalBtn').addEventListener('click', submitJournal);
+
+async function submitJournal(){
+  const input = document.getElementById('journalInput');
+  const text = input.value.trim();
+  if(!text) return;
+  const btn = document.getElementById('submitJournalBtn');
+  btn.disabled = true; btn.textContent = '添削中…';
+
+  const entry = { id:'j'+Date.now(), date: new Date().toLocaleDateString('ja-JP'), text, feedback: null };
+  journalEntries.unshift(entry);
+  renderJournalList();
+  input.value='';
+  renderDashboard();
+
+  try{
+    const prompt = `An advanced learner of Japanese, living in Japan and aiming for full fluency, wrote this journal entry:
+
+"""
+${text}
+"""
+
+Give direct, blunt corrections and notes — the kind a native speaker friend would give if asked to be honest rather than polite. Cover: (1) any grammar or word-choice errors with the corrected version, (2) anywhere the phrasing is unnatural or textbook-sounding, with a more native alternative, (3) register/nuance notes if relevant. If the entry is already solid, say so briefly and note anything that could sound more native. Keep it concise and skip praise padding. Respond in a mix of Japanese examples and English explanation, plain text, no markdown headers or JSON.`;
+    const feedback = await askClaude(prompt);
+    entry.feedback = feedback;
+  }catch(e){
+    entry.feedback = e.message === 'no-api-key' ? '(Add your API key in settings ⚙ to get feedback.)' : '(Feedback failed to generate — try resubmitting.)';
+  }
+  await sset('journal:entries', journalEntries);
+  renderJournalList();
+  btn.disabled = false; btn.textContent = '添削してもらう Get feedback';
+}
+
+function renderJournalList(){
+  const list = document.getElementById('journalList');
+  if(!journalEntries.length){ list.innerHTML = `<div class="empty-state">日記はまだありません — your entries will appear here.</div>`; return; }
+  list.innerHTML = journalEntries.map(e=>`
+    <div class="journal-entry">
+      <div class="meta">${e.date}</div>
+      <div class="text">${escapeHtml(e.text)}</div>
+      ${e.feedback
+        ? `<div class="feedback-box"><div class="fb-title">添削 Feedback</div>${escapeHtml(e.feedback)}</div>`
+        : `<div class="feedback-box loading-line">添削を生成しています…</div>`}
+    </div>
+  `).join('');
+}
+
+/* ---------------- Reading ---------------- */
+document.getElementById('renderReadingBtn').addEventListener('click', ()=>{
+  const raw = document.getElementById('readingInput').value.trim();
+  if(!raw) return;
+  const card = document.getElementById('readingCard');
+  const out = document.getElementById('readingOutput');
+  // naive tokenize: split on common particles/punctuation boundaries won't be perfect for JP,
+  // so instead wrap runs of characters between spaces/punctuation as tappable chunks.
+  const chunks = raw.split(/([\s、。！？「」『』\n]+)/);
+  out.innerHTML = chunks.map(ch=>{
+    if(!ch.trim() || /^[\s、。！？「」『』\n]+$/.test(ch)) return escapeHtml(ch);
+    return `<span class="word" data-w="${escapeAttr(ch)}">${escapeHtml(ch)}</span>`;
+  }).join('');
+  card.style.display = 'block';
+  document.getElementById('lookupPanel').style.display = 'none';
+  out.querySelectorAll('.word').forEach(w=>{
+    w.addEventListener('click', ()=> lookupWord(w.dataset.w, raw));
+  });
+});
+
+async function lookupWord(word, context){
+  const panel = document.getElementById('lookupPanel');
+  panel.style.display = 'block';
+  document.getElementById('lookupWord').textContent = word;
+  document.getElementById('lookupReading').textContent = '';
+  document.getElementById('lookupBody').innerHTML = '<span class="loading-line">確認中…</span>';
+  panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+  try{
+    const prompt = `In the context of this Japanese passage:
+"""
+${context}
+"""
+the reader tapped on this word/chunk: "${word}"
+
+Respond with ONLY a JSON object, no markdown fences:
+{"reading":"<hiragana reading of the word as used here>","meaning":"<meaning in this context>","note":"<any grammar/nuance note if useful, else empty string>"}
+If "${word}" is just punctuation or not a real word, respond with {"reading":"","meaning":"(not a word)","note":""}`;
+    const raw = await askClaude(prompt);
+    const parsed = JSON.parse(stripJsonFence(raw));
+    document.getElementById('lookupReading').textContent = parsed.reading||'';
+    document.getElementById('lookupBody').innerHTML = escapeHtml(parsed.meaning||'') + (parsed.note ? `<div style="margin-top:6px;color:var(--ink-soft);font-size:12.5px;">${escapeHtml(parsed.note)}</div>` : '');
+  }catch(e){
+    document.getElementById('lookupBody').textContent = e.message === 'no-api-key' ? 'Add your API key in settings ⚙ first.' : 'Lookup failed — try again.';
+  }
+}
+
+/* ---------------- Utils ---------------- */
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escapeAttr(s){ return escapeHtml(s).replace(/"/g,'&quot;'); }
+
+/* ---------------- Reading: input mode switch ---------------- */
+document.querySelectorAll('.unk-mode-btn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.unk-mode-btn').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.unk-mode').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('unk-'+b.dataset.mode).classList.add('active');
+    document.getElementById('unkResult').innerHTML = '';
+  });
+});
+
+/* ---------------- Drawing pad ---------------- */
+const drawPad = document.getElementById('drawPad');
+const dctx = drawPad.getContext('2d');
+dctx.lineWidth = 10; dctx.lineCap='round'; dctx.lineJoin='round'; dctx.strokeStyle = '#221F1B';
+let drawing = false, lastX=0, lastY=0;
+function padPos(e){
+  const r = drawPad.getBoundingClientRect();
+  const cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+  const cy = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+  return { x: cx * (drawPad.width / r.width), y: cy * (drawPad.height / r.height) };
+}
+function startDraw(e){ drawing = true; const p = padPos(e); lastX=p.x; lastY=p.y; e.preventDefault(); }
+function moveDraw(e){
+  if(!drawing) return;
+  const p = padPos(e);
+  dctx.beginPath(); dctx.moveTo(lastX,lastY); dctx.lineTo(p.x,p.y); dctx.stroke();
+  lastX=p.x; lastY=p.y; e.preventDefault();
+}
+function endDraw(){ drawing=false; }
+drawPad.addEventListener('mousedown', startDraw);
+drawPad.addEventListener('mousemove', moveDraw);
+window.addEventListener('mouseup', endDraw);
+drawPad.addEventListener('touchstart', startDraw);
+drawPad.addEventListener('touchmove', moveDraw);
+drawPad.addEventListener('touchend', endDraw);
+
+document.getElementById('clearDrawBtn').addEventListener('click', ()=>{
+  dctx.clearRect(0,0,drawPad.width,drawPad.height);
+});
+
+document.getElementById('recognizeDrawBtn').addEventListener('click', async ()=>{
+  const blank = isCanvasBlank(drawPad);
+  if(blank){ alert('先に漢字を描いてください — draw the kanji first.'); return; }
+  const base64 = drawPad.toDataURL('image/png').split(',')[1];
+  await runKanjiRecognition(base64, 'image/png',
+    `The attached image is a hand-drawn character or short word, drawn by a Japanese learner who saw it somewhere but doesn't know it. It may be drawn imperfectly.`);
+});
+
+function isCanvasBlank(canvas){
+  const ctx = canvas.getContext('2d');
+  const data = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  for(let i=3;i<data.length;i+=4){ if(data[i]!==0) return false; }
+  return true;
+}
+
+/* ---------------- Photo upload ---------------- */
+const uploadDrop = document.getElementById('uploadDrop');
+const photoInput = document.getElementById('photoInput');
+const uploadPreview = document.getElementById('uploadPreview');
+const recognizePhotoBtn = document.getElementById('recognizePhotoBtn');
+let uploadedBase64 = null, uploadedMime = null;
+
+uploadDrop.addEventListener('click', ()=> photoInput.click());
+photoInput.addEventListener('change', ()=>{
+  const file = photoInput.files[0];
+  if(!file) return;
+  uploadedMime = file.type || 'image/jpeg';
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    uploadedBase64 = reader.result.split(',')[1];
+    uploadPreview.src = reader.result;
+    uploadPreview.style.display = 'block';
+    recognizePhotoBtn.disabled = false;
+  };
+  reader.readAsDataURL(file);
+});
+
+recognizePhotoBtn.addEventListener('click', async ()=>{
+  if(!uploadedBase64) return;
+  await runKanjiRecognition(uploadedBase64, uploadedMime,
+    `The attached photo shows Japanese text the learner encountered in real life (a sign, menu, page, etc.) and doesn't understand. There may be multiple words or kanji visible.`);
+});
+
+/* ---------------- Recognition + result rendering ---------------- */
+async function runKanjiRecognition(base64, mime, context){
+  const resultEl = document.getElementById('unkResult');
+  resultEl.innerHTML = '<p class="loading-line">認識中…</p>';
+  try{
+    const prompt = `${context}
+Identify every distinct word/kanji/phrase you can make out. Respond with ONLY a JSON object, no markdown fences:
+{"items":[
+  {"text":"<the word or kanji as typed characters>","reading":"<hiragana reading>","meaning":"<concise English meaning, register notes if relevant>"}
+]}
+If nothing legible is identifiable, respond with {"items":[]}.`;
+    const raw = await askClaudeVision(prompt, base64, mime);
+    const parsed = JSON.parse(stripJsonFence(raw));
+    if(!parsed.items || !parsed.items.length){
+      resultEl.innerHTML = '<div class="empty-state">認識できませんでした — couldn\'t make it out. Try a clearer drawing or closer photo.</div>';
+      return;
+    }
+    resultEl.innerHTML = parsed.items.map((it,i)=>`
+      <div class="unk-item">
+        <div class="kchar">${escapeHtml(it.text||'')}</div>
+        <div class="kreading">${escapeHtml(it.reading||'')}</div>
+        <div>${escapeHtml(it.meaning||'')}</div>
+        <button class="btn small outline" style="margin-top:8px;" data-idx="${i}">単語帳に追加 Add to flashcards</button>
+      </div>
+    `).join('');
+    resultEl.querySelectorAll('button[data-idx]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const it = parsed.items[parseInt(btn.dataset.idx)];
+        btn.disabled = true; btn.textContent = '追加中…';
+        await addWordDirect(it.text, it.reading, it.meaning);
+        btn.textContent = '追加済み ✓';
+      });
+    });
+  }catch(e){
+    resultEl.innerHTML = e.message === 'no-api-key' ? '<div class="empty-state">先にAPIキーを設定してください — add your API key in settings ⚙ first.</div>' : '<div class="empty-state">認識に失敗しました — recognition failed, try again.</div>';
+  }
+}
+
+async function addWordDirect(word, reading, meaning){
+  // Enrich with examples/similar words the same way manual adds are, then save.
+  try{
+    const prompt = `Build a flashcard for the Japanese word "${word}" (reading: ${reading}, basic meaning: ${meaning}) for an advanced learner.
+Respond with ONLY a JSON object, no markdown fences:
+{"examples":[{"jp":"<sentence 1>","en":"<translation>"},{"jp":"<sentence 2, different register>","en":"<translation>"},{"jp":"<sentence 3, different register>","en":"<translation>"}],"similar":[{"word":"<related word 1>","meaning":"<meaning + nuance difference>"},{"word":"<related word 2>","meaning":"<meaning + nuance difference>"}]}`;
+    const raw = await askClaude(prompt);
+    const parsed = JSON.parse(stripJsonFence(raw));
+    const card = {
+      id:'c'+Date.now()+Math.random().toString(36).slice(2,7),
+      front: word, reading, meaning,
+      examples: parsed.examples||[], similar: parsed.similar||[],
+      due: Date.now(), interval:1, ease:2.5, reps:0
+    };
+    cards.push(card);
+    await sset('srs:cards', cards);
+    buildReviewQueue(); renderDeck(); renderDashboard();
+  }catch(e){
+    if(e.message !== 'no-api-key') alert('Could not save that card — try again.');
+  }
+}
+
+/* ---------------- Settings modal ---------------- */
+function openSettings(){
+  document.getElementById('apiKeyInput').value = getApiKey();
+  document.getElementById('settingsOverlay').classList.add('show');
+}
+function closeSettings(){ document.getElementById('settingsOverlay').classList.remove('show'); }
+document.getElementById('settingsBtn').addEventListener('click', openSettings);
+document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+document.getElementById('saveSettingsBtn').addEventListener('click', ()=>{
+  setApiKey(document.getElementById('apiKeyInput').value.trim());
+  closeSettings();
+});
+document.getElementById('settingsOverlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'settingsOverlay') closeSettings();
+});
+if(!getApiKey()) openSettings();
+
+/* ---------------- Service worker ---------------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+
+/* ---------------- Init ---------------- */
+loadAll();
+</script>
+</body>
+</html>

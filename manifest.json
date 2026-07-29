@@ -1,0 +1,15 @@
+{
+  "name": "積み重ね — Tsumikasane",
+  "short_name": "積み重ね",
+  "description": "Daily Japanese fluency: SRS flashcards, journal feedback, reading lookup, kanji recognition.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F2ECDC",
+  "theme_color": "#F2ECDC",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
